@@ -33,8 +33,17 @@ export let coreAPI: CoreAPI | undefined;
 let taskProvider: vscode.Disposable | undefined;
 
 const logger = createLogger('extension');
+// Import the debug channel from file-finder
+import { fileFinderDebugChannel } from '@debug/file-finder';
 
 export async function activate(context: vscode.ExtensionContext) {
+  // Early debug message to show it's alive - use notifications for visibility
+  fileFinderDebugChannel.appendLine("Hello world! Qt-Qml debug channel is alive!");
+  fileFinderDebugChannel.show(true);
+  
+  // Use notifications to make debug info more visible
+  void vscode.window.showInformationMessage("Qt-Qml extension is activating");
+  
   initLogger(EXTENSION_ID);
   telemetry.activate(context);
   projectManager = new QMLProjectManager(context);
