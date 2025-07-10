@@ -29,8 +29,11 @@ export class QRCParser {
   constructor() {
     this.parser = new XMLParser({
       ignoreAttributes: false,
-      parseAttributeValue: true
+      parseAttributeValue: true,
+      // Add textNodeName option to specify how text content is accessed
+      //textNodeName: "#text"
     });
+    //fileFinderDebugChannel.appendLine("[QRCParser] Initialized with updated parser configuration");
   }
 
   parseQRCFile(filePath: string) {
@@ -113,13 +116,29 @@ export class QRCParser {
 
         files.forEach((file, fileIndex) => {
           fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Processing file #${fileIndex + 1}`);
-          const fileAlias = file['@_alias']; // Use the alias as the key
-          const filePath = file['#text'];
           
+          // Try different ways to get the file path
+          let filePath = typeof file === 'string' ? file : file['#text']; 
+          
+          if (filePath === undefined) {
+            // Dump the file object to see what's there
+            const fileKeys = typeof file === 'object' ? Object.keys(file) : [];
+            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] File object keys: ${JSON.stringify(fileKeys)}`);
+            
+            // Last resort: just stringify the whole thing
+            if (fileKeys.length === 0 && typeof file !== 'string') {
+              filePath = JSON.stringify(file);
+              fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Using file object stringified value`);
+            }
+          }
+        
+          // Get file info, accounting for different ways XML parser might structure the data
+          const fileAlias = file['@_alias'] ?? filePath; // Use the alias as the key
           fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] File alias: ${fileAlias ?? 'undefined'}, path: ${filePath ?? 'undefined'}`);
-          
-          if (!fileAlias || !filePath) {
-            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Skipping file due to missing alias or path`);
+
+          // Modified condition: don't require an alias, only a path
+          if (!filePath) {
+            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Skipping file due to missing path`);
             return;
           }
           
