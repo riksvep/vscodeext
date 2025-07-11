@@ -30,11 +30,8 @@ export class QRCParser {
   constructor() {
     this.parser = new XMLParser({
       ignoreAttributes: false,
-      parseAttributeValue: true,
-      // Add textNodeName option to specify how text content is accessed
-      //textNodeName: "#text"
+      parseAttributeValue: true
     });
-    //fileFinderDebugChannel.appendLine("[QRCParser] Initialized with updated parser configuration");
   }
 
   parseQRCFile(filePath: string) {
@@ -86,71 +83,33 @@ export class QRCParser {
   }
 
   parseQRC(xmlContent: string) {
-    fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Parsing XML content`);
-    
     try {
       // Parse the XML content into the defined structure
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Parsing XML with parser`);
       const jsonObj = this.parser.parse(xmlContent) as QRCParsed; // Type assertion to QRCParsed
-      
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Checking for RCC in parsed content: ${Boolean(jsonObj?.RCC)}`);
-      
+
       // Extract the resources (qresource)
-      const resources = jsonObj?.RCC?.qresource;
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Found qresource: ${Boolean(resources)}`);
+      const resources = jsonObj.RCC.qresource;
 
       if (!resources) {
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] No resources found, returning undefined`);
         return undefined;
       }
 
       // Ensure resources is always an array
       const resourcesArray = Array.isArray(resources) ? resources : [resources];
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Resource array length: ${resourcesArray.length}`);
 
       // Initialize a Map to store file paths and corresponding aliases
       const resourceMap = new Map<string, string>();
 
       // Loop through each <qresource> and add its files to the map
-      resourcesArray.forEach((resource, resourceIndex) => {
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Processing resource #${resourceIndex + 1}`);
+      resourcesArray.forEach((resource) => {
         const prefix = resource['@_prefix'] || '';
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Resource prefix: "${prefix}"`);
-        
-        if (!resource.file) {
-          fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] No files in this resource`);
-          return;
-        }
-        
         const files = Array.isArray(resource.file)
           ? resource.file
           : [resource.file];
-          
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Files count in resource: ${files.length}`);
 
-        files.forEach((file, fileIndex) => {
-          fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Processing file #${fileIndex + 1}`);
-          
-          // Try different ways to get the file path
-          let filePath = typeof file === 'string' ? file : file['#text']; 
-          
-          if (filePath === undefined) {
-            // Dump the file object to see what's there
-            const fileKeys = typeof file === 'object' ? Object.keys(file) : [];
-            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] File object keys: ${JSON.stringify(fileKeys)}`);
-            
-            // Last resort: just stringify the whole thing
-            if (fileKeys.length === 0 && typeof file !== 'string') {
-              filePath = JSON.stringify(file);
-              fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Using file object stringified value`);
-            }
-          }
-        
-          // Get file info, accounting for different ways XML parser might structure the data
+        files.forEach((file) => {
+          const filePath = typeof file === 'string' ? file : file['#text']; 
           const fileAlias = file['@_alias'] ?? filePath; // Use the alias as the key
-          fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] File alias: ${fileAlias ?? 'undefined'}, path: ${filePath ?? 'undefined'}`);
-
-          // Modified condition: don't require an alias, only a path
           if (!filePath) {
             fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Skipping file due to missing path`);
             return;
@@ -161,33 +120,13 @@ export class QRCParser {
             const alias = prefix + fileAlias; // Combine the prefix and alias
             fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Adding mapping: ${alias} → ${filePath}`);
             resourceMap.set(alias, filePath); // Store alias as key, file path as value
-          } else {
-            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Skipping file as it's not .qml or .js: ${filePath}`);
           }
         });
       });
 
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Final resource map size: ${resourceMap.size}`);
-      if (resourceMap.size > 0) {
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Resource map entries:`);
-        let count = 0;
-        for (const [key, value] of resourceMap.entries()) {
-          count++;
-          if (count <= 20) { // Limit to first 20 entries to avoid overwhelming logs
-            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] ${count}. ${key} → ${value}`);
-          }
-        }
-        if (count > 20) {
-          fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] (${count - 20} more entries not shown)`);
-        }
-      } else {
-        fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Warning: Resource map is empty!`);
-      }
-
       return resourceMap;
     } catch (error) {
-      fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] ERROR during parsing: ${String(error)}`);
-      throw new Error(`Cannot parse QRC file: ${String(error)}`);
+      throw new Error(`Cannot parse QRC file: ${error as string}`);
     }
   }
 }
