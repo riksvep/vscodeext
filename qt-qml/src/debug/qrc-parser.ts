@@ -3,6 +3,7 @@
 
 import { XMLParser } from 'fast-xml-parser';
 import * as fs from 'fs';
+import * as path from 'path';
 import { fileFinderDebugChannel } from './file-finder';
 
 // Define the structure for the QRC XML
@@ -63,8 +64,21 @@ export class QRCParser {
       }
       
       fileFinderDebugChannel.appendLine(`[QRCParser] File mapping found with ${fileMapping.size} entries`);
-      this._cache.set(filePath, fileMapping);
-      return fileMapping;
+      
+      // Make file paths absolute by combining with QRC file's directory
+      const qrcDir = path.dirname(filePath);
+      fileFinderDebugChannel.appendLine(`[QRCParser] QRC directory: ${qrcDir}`);
+      
+      const absoluteMapping = new Map<string, string>();
+      for (const [key, relativePath] of fileMapping.entries()) {
+        const absolutePath = path.join(qrcDir, relativePath);
+        fileFinderDebugChannel.appendLine(`[QRCParser] Converting relative path to absolute: ${relativePath} → ${absolutePath}`);
+        absoluteMapping.set(key, absolutePath);
+      }
+      
+      fileFinderDebugChannel.appendLine(`[QRCParser] Created absolute path mapping with ${absoluteMapping.size} entries`);
+      this._cache.set(filePath, absoluteMapping);
+      return absoluteMapping;
     } catch (error) {
       fileFinderDebugChannel.appendLine(`[QRCParser] Error parsing file ${filePath}: ${String(error)}`);
       return undefined;
