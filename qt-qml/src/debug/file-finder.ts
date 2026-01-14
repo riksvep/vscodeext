@@ -53,6 +53,9 @@ export class FileFinder {
     if (filePath) {
       return filePath;
     }
+
+    debugChannel.appendLine(`[FileFinder] Cached path not found for: ${fileUrlPath}`);
+
     const allQrcFiles = await vscode.workspace.findFiles('**/*.qrc');
     for (const folder of additionalFolders) {
         const pattern = new vscode.RelativePattern(folder, '**/*.qrc');

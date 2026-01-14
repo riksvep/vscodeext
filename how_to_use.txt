@@ -1,0 +1,33 @@
+# How to build
+
+install dependencies:
+npm install 
+
+build qt-core:
+cd qt-core
+npm run compile
+npm run package
+-> makes qt-core/out/qt-core-1.9.0.vsix
+
+build qt-qml:
+cd qt-qml
+npm run compile
+npm run package
+-> makes qt-qml/out/qt-qml-1.9.0.vsix
+
+
+# how to install
+Make sure to uninstall any previous "Qt Core" or "Qt Qml" extensions
+
+
+copy the two vsix to WSL2
+open vscode and connect to WSL2
+
+go to extensions
+next to search field is ...
+select install from vsix...
+
+
+# how to debug
+Debugging VS Code extensions in WSL2 requires the extension code and VS Code to run in the same environment (both in WSL2, or both in Windows).
+I used debug prints, but "should" be possible

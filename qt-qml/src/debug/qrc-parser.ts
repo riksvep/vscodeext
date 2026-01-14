@@ -28,6 +28,7 @@ export class QRCParser {
   private readonly _cache = new Map<string, Map<string, string>>();
 
   constructor() {
+    fileFinderDebugChannel.appendLine(`[QRCParser] Constructor. cache cleared`);
     this.parser = new XMLParser({
       ignoreAttributes: false,
       parseAttributeValue: true
@@ -47,11 +48,11 @@ export class QRCParser {
       fileFinderDebugChannel.appendLine(`[QRCParser] Using cached content for: ${filePath}`);
       return cachedContent;
     }
+
+    fileFinderDebugChannel.appendLine(`[QRCParser] Cached content not found for: ${filePath}`);
     
     try {
-      fileFinderDebugChannel.appendLine(`[QRCParser] Reading file content: ${filePath}`);
       const xmlContent = fs.readFileSync(filePath, 'utf8');
-      fileFinderDebugChannel.appendLine(`[QRCParser] File read successfully, content length: ${xmlContent.length} bytes`);
       
       const fileMapping = this.parseQRC(xmlContent);
       
@@ -60,20 +61,20 @@ export class QRCParser {
         return undefined;
       }
       
-      fileFinderDebugChannel.appendLine(`[QRCParser] File mapping found with ${fileMapping.size} entries`);
+      //fileFinderDebugChannel.appendLine(`[QRCParser] File mapping found with ${fileMapping.size} entries`);
       
       // Make file paths absolute by combining with QRC file's directory
       const qrcDir = path.dirname(filePath);
-      fileFinderDebugChannel.appendLine(`[QRCParser] QRC directory: ${qrcDir}`);
+      //fileFinderDebugChannel.appendLine(`[QRCParser] QRC directory: ${qrcDir}`);
       
       const absoluteMapping = new Map<string, string>();
       for (const [key, relativePath] of fileMapping.entries()) {
         const absolutePath = path.join(qrcDir, relativePath);
-        fileFinderDebugChannel.appendLine(`[QRCParser] Converting relative path to absolute: ${relativePath} → ${absolutePath}`);
+        //fileFinderDebugChannel.appendLine(`[QRCParser] Converting relative path to absolute: ${relativePath} → ${absolutePath}`);
         absoluteMapping.set(key, absolutePath);
       }
       
-      fileFinderDebugChannel.appendLine(`[QRCParser] Created absolute path mapping with ${absoluteMapping.size} entries`);
+      //fileFinderDebugChannel.appendLine(`[QRCParser] Created absolute path mapping with ${absoluteMapping.size} entries`);
       this._cache.set(filePath, absoluteMapping);
       return absoluteMapping;
     } catch (error) {
@@ -118,7 +119,7 @@ export class QRCParser {
           // Only keep .qml and .js files
           if (filePath.endsWith('.qml') || filePath.endsWith('.js')) {
             const alias = prefix + fileAlias; // Combine the prefix and alias
-            fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Adding mapping: ${alias} → ${filePath}`);
+            //fileFinderDebugChannel.appendLine(`[QRCParser.parseQRC] Adding mapping: ${alias} → ${filePath}`);
             resourceMap.set(alias, filePath); // Store alias as key, file path as value
           }
         });
